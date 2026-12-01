@@ -20,18 +20,22 @@ public class RoomScanner : MonoBehaviour
     [SerializeField] private MRUKAnchor.SceneLabels surfaceLabels =
         MRUKAnchor.SceneLabels.FLOOR | MRUKAnchor.SceneLabels.TABLE;
 
-    // Выключено: в редакторе берём тестовую комнату. Включить, когда шлем подключён по Link.
-    [SerializeField] private bool useHeadsetInEditor = false;
-
     private void Awake()
     {
         Instance = this;
 
-        if (Application.isEditor && !useHeadsetInEditor)
+        // Шлем подключён по Link — берём настоящую комнату из шлема.
+        // Шлема нет (только редактор) — берём тестовую гостиную Meta.
+        if (Application.isEditor && !OVRManager.isHmdPresent)
         {
             MRUK mruk = FindAnyObjectByType<MRUK>();
             if (mruk != null)
                 mruk.SceneSettings.DataSource = MRUK.SceneDataSource.Prefab;
+            Debug.Log("[Spectra] Шлем не найден, загружаю тестовую комнату");
+        }
+        else
+        {
+            Debug.Log("[Spectra] Шлем найден, загружаю комнату из шлема");
         }
     }
 
