@@ -3,7 +3,7 @@ using UnityEngine;
 // Звуки игры. Они создаются прямо в коде, поэтому аудиофайлы не нужны.
 public static class Sfx
 {
-    public static AudioClip Splat, Coin, Laser, GhostHit, GhostPop, Hurt;
+    public static AudioClip Splat, Coin, Laser, GhostHit, GhostPop, Hurt, Click, Hover, Denied;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Create()
@@ -14,10 +14,20 @@ public static class Sfx
         GhostHit = Tone("GhostHit", 500f, 250f, 0.1f, 0.3f);
         GhostPop = Tone("GhostPop", 300f, 1200f, 0.3f, 0.1f);
         Hurt = Tone("Hurt", 150f, 80f, 0.3f, 0.4f);        // призрак ударил игрока
+        Click = Tone("Click", 1200f, 1600f, 0.06f, 0f);    // кнопка меню
+        Hover = Tone("Hover", 2200f, 2200f, 0.03f, 0f);    // навели на кнопку
+        Denied = Tone("Denied", 220f, 160f, 0.15f, 0.2f);  // кнопка недоступна
     }
 
     // Звук раздаётся из точки в комнате (в шлеме слышно, откуда он).
     public static void Play(AudioClip clip, Vector3 position, float volume = 1f)
+    {
+        if (Settings.SoundOn)
+            AudioSource.PlayClipAtPoint(clip, position, volume);
+    }
+
+    // Звуки меню: слышны всегда, даже если звуки игры выключены (обратная связь на нажатие).
+    public static void PlayUi(AudioClip clip, Vector3 position, float volume = 0.6f)
     {
         AudioSource.PlayClipAtPoint(clip, position, volume);
     }

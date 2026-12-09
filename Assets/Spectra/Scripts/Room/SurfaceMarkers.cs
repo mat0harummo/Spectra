@@ -33,7 +33,7 @@ public class SurfaceMarkers : MonoBehaviour
             marker.transform.localScale = Vector3.one * markerSize;
 
             bool isFloor = (surface.Label & MRUKAnchor.SceneLabels.FLOOR) != 0;
-            marker.GetComponent<Renderer>().material.color = isFloor ? Color.green : Color.cyan;
+            Look.Unlit(marker.GetComponent<Renderer>(), isFloor ? Color.green : Color.cyan);
         }
     }
 }

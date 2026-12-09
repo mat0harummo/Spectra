@@ -17,7 +17,7 @@ public class Burst : MonoBehaviour
             Destroy(drop.GetComponent<Collider>());
             drop.transform.position = position;
             drop.transform.localScale = Vector3.one * DropSize;
-            drop.GetComponent<Renderer>().material.color = color;
+            Look.Unlit(drop.GetComponent<Renderer>(), color);
             drop.AddComponent<Burst>().velocity = Random.onUnitSphere * Random.Range(0.5f, 1.5f) + Vector3.up;
         }
     }

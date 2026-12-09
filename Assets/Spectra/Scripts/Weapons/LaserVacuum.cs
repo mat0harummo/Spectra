@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Лазерный пылесос: пока зажат курок, стреляет лучом по призракам.
-// В шлеме: курок правого контроллера. В редакторе: зажать левую кнопку мыши (во время боя).
+// В шлеме: курок правого контроллера или щипок пальцами. В редакторе: зажать левую кнопку мыши (во время боя).
 public class LaserVacuum : MonoBehaviour
 {
     [SerializeField] private int damage = 1;
@@ -9,7 +9,6 @@ public class LaserVacuum : MonoBehaviour
     [SerializeField] private float range = 10f;       // дальность, м
     [SerializeField] private float aimRadius = 0.25f; // насколько можно промахнуться и всё равно попасть, м
 
-    private Transform controller;
     private Camera cam;
     private Transform beam;
     private float nextShot;
@@ -17,15 +16,13 @@ public class LaserVacuum : MonoBehaviour
 
     private void Start()
     {
-        OVRCameraRig rig = FindAnyObjectByType<OVRCameraRig>();
-        controller = rig.rightControllerAnchor;
-        cam = rig.centerEyeAnchor.GetComponent<Camera>();
+        cam = FindAnyObjectByType<OVRCameraRig>().centerEyeAnchor.GetComponent<Camera>();
 
         // Луч — тонкий голубой цилиндр, который показываем на мгновение при выстреле.
         GameObject cylinder = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         Destroy(cylinder.GetComponent<Collider>());
         cylinder.name = "LaserBeam";
-        cylinder.GetComponent<Renderer>().material.color = new Color(0.3f, 0.9f, 1f);
+        Look.Unlit(cylinder.GetComponent<Renderer>(), new Color(0.3f, 0.9f, 1f));
         cylinder.SetActive(false);
         beam = cylinder.transform;
     }
@@ -38,7 +35,7 @@ public class LaserVacuum : MonoBehaviour
     {
         cooldown = 0.15f;
         aimRadius = 0.5f;
-        beam.GetComponent<Renderer>().material.color = new Color(1f, 0.5f, 0.1f);
+        Look.SetColor(beam.GetComponent<Renderer>(), new Color(1f, 0.5f, 0.1f));
     }
 
     private void Update()
@@ -47,7 +44,8 @@ public class LaserVacuum : MonoBehaviour
         if (beamTimer <= 0f)
             beam.gameObject.SetActive(false);
 
-        if (GameManager.Instance.Phase != GamePhase.Battle || Time.time < nextShot)
+        GameManager game = GameManager.Instance;
+        if (game.Phase != GamePhase.Battle || game.Paused || Time.time < nextShot)
             return;
         if (!TryGetShot(out Ray ray, out Vector3 from))
             return;
@@ -62,23 +60,17 @@ public class LaserVacuum : MonoBehaviour
 
     private bool TryGetShot(out Ray ray, out Vector3 from)
     {
-        if (OVRInput.Get(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch))
-        {
-            ray = new Ray(controller.position, controller.forward);
-            from = controller.position;
-            return true;
-        }
-
-        if (Application.isEditor && PointerInput.LeftHeld)
-        {
-            ray = cam.ScreenPointToRay(PointerInput.Position);
-            from = cam.transform.position - cam.transform.up * 0.2f + cam.transform.right * 0.15f; // «из руки»
-            return true;
-        }
-
-        ray = default;
         from = default;
-        return false;
+        if (!XrInput.SelectHeld || UiPointer.PointingAtUi || !XrInput.TryGetAim(out ray))
+        {
+            ray = default;
+            return false;
+        }
+
+        from = ray.origin;
+        if (Application.isEditor && !OVRManager.isHmdPresent)
+            from = cam.transform.position - cam.transform.up * 0.2f + cam.transform.right * 0.15f; // «из руки»
+        return true;
     }
 
     // Ближайший призрак, который почти на линии луча.

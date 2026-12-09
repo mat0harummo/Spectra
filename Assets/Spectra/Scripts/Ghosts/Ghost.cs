@@ -27,21 +27,30 @@ public class Ghost : MonoBehaviour
         ghost.transform.position = position;
         ghost.head = head;
 
-        // Белое тело и два чёрных глаза, смотрящих на игрока (вперёд по оси Z).
-        ghost.body = Part(ghost.transform, Vector3.zero, new Vector3(0.3f, 0.35f, 0.3f), new Color(0.9f, 0.95f, 1f));
-        Part(ghost.body, new Vector3(-0.17f, 0.12f, 0.42f), Vector3.one * 0.18f, Color.black);
-        Part(ghost.body, new Vector3(0.17f, 0.12f, 0.42f), Vector3.one * 0.18f, Color.black);
+        // Полупрозрачное светящееся тело, «юбка» из капель снизу и два тёмных глаза, смотрящих на игрока.
+        Color glow = new Color(0.85f, 0.95f, 1f, 0.8f);
+        ghost.body = Part(ghost.transform, Vector3.zero, new Vector3(0.3f, 0.35f, 0.3f), glow, true);
+        for (int i = 0; i < 5; i++)
+        {
+            float angle = i * Mathf.PI * 2f / 5f;
+            Part(ghost.body, new Vector3(Mathf.Cos(angle) * 0.3f, -0.42f, Mathf.Sin(angle) * 0.3f), Vector3.one * 0.35f, glow, true);
+        }
+        Part(ghost.body, new Vector3(-0.17f, 0.12f, 0.42f), new Vector3(0.16f, 0.22f, 0.1f), new Color(0.05f, 0.05f, 0.12f), false);
+        Part(ghost.body, new Vector3(0.17f, 0.12f, 0.42f), new Vector3(0.16f, 0.22f, 0.1f), new Color(0.05f, 0.05f, 0.12f), false);
         return ghost;
     }
 
-    private static Transform Part(Transform parent, Vector3 position, Vector3 scale, Color color)
+    private static Transform Part(Transform parent, Vector3 position, Vector3 scale, Color color, bool glass)
     {
         GameObject part = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         Destroy(part.GetComponent<Collider>());
         part.transform.SetParent(parent, false);
         part.transform.localPosition = position;
         part.transform.localScale = scale;
-        part.GetComponent<Renderer>().material.color = color;
+        if (glass)
+            Look.Glass(part.GetComponent<Renderer>(), color);
+        else
+            Look.Unlit(part.GetComponent<Renderer>(), color);
         return part.transform;
     }
 

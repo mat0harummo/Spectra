@@ -26,6 +26,13 @@ public static class Wallet
         return true;
     }
 
+    // Новая игра из главного меню.
+    public static void Clear()
+    {
+        Coins = 0;
+        Changed?.Invoke(Coins);
+    }
+
     // Обнуляем при каждом запуске Play, даже если Unity не перезагружает скрипты.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reset()

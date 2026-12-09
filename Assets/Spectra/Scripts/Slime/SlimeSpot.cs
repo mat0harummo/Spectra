@@ -38,8 +38,13 @@ public class SlimeSpot : MonoBehaviour
             float scale = size * Random.Range(0.4f, 0.8f);
             drop.transform.localPosition = new Vector3(offset.x, 0f, offset.y);
             drop.transform.localScale = new Vector3(scale, 0.01f, scale);
-            drop.GetComponent<Renderer>().material.color = SlimeColor;
+            Look.Lit(drop.GetComponent<Renderer>(), SlimeColor);
         }
+        // Пространственный якорь: шлем держит пятно на месте реальной поверхности,
+        // даже если игрок ходит по комнате или трекинг пересчитал положение.
+        if (!Application.isEditor)
+            spot.gameObject.AddComponent<OVRSpatialAnchor>();
+
         Sfx.Play(Sfx.Splat, position);
         return spot;
     }

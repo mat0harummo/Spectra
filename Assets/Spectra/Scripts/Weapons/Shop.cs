@@ -1,13 +1,14 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 // Магазин между уборкой и боем: за монетки улучшаем оружие и лечимся.
-// В шлеме: стик вверх/вниз — выбор, A — купить. В редакторе: стрелки и Enter.
+// Кнопки товаров рисует Menus: навести луч и нажать курок / щипок.
 public class Shop : MonoBehaviour
 {
     public static Shop Instance { get; private set; }
 
-    private class Item
+    public class Item
     {
         public string Name;
         public int Price;
@@ -16,8 +17,8 @@ public class Shop : MonoBehaviour
         public Action Apply; // что происходит при покупке
     }
 
+    public IReadOnlyList<Item> Items => items;
     private Item[] items;
-    private int selected;
 
     private void Awake()
     {
@@ -35,46 +36,21 @@ public class Shop : MonoBehaviour
         };
     }
 
-    private void Update()
+    public bool CanBuy(Item item) => !(item.Once && item.Bought) && Wallet.Coins >= item.Price;
+
+    public void Buy(Item item)
     {
-        if (GameManager.Instance.Phase != GamePhase.Shop)
+        if (!CanBuy(item))
             return;
 
-        if (Pressed(OVRInput.Button.PrimaryThumbstickUp) || (Application.isEditor && PointerInput.UpPressed))
-            selected = (selected + items.Length - 1) % items.Length;
-        if (Pressed(OVRInput.Button.PrimaryThumbstickDown) || (Application.isEditor && PointerInput.DownPressed))
-            selected = (selected + 1) % items.Length;
-        if (Pressed(OVRInput.Button.One) || (Application.isEditor && PointerInput.EnterPressed))
-            Buy(items[selected]);
-    }
-
-    private static bool Pressed(OVRInput.Button button) => OVRInput.GetDown(button, OVRInput.Controller.RTouch);
-
-    private void Buy(Item item)
-    {
-        if (item.Once && item.Bought)
-            return;
-        if (!Wallet.Spend(item.Price))
-        {
-            Debug.Log("[Spectra] Не хватает монет");
-            return;
-        }
-
+        Wallet.Spend(item.Price);
         item.Bought = true;
         item.Apply();
         Sfx.Play(Sfx.Coin, Camera.main.transform.position);
         Debug.Log($"[Spectra] Куплено: {item.Name}");
     }
 
-    // Текст для табло: список товаров, выбранный отмечен стрелкой.
-    public string Describe()
-    {
-        string text = "";
-        for (int i = 0; i < items.Length; i++)
-        {
-            string price = items[i].Once && items[i].Bought ? "куплено" : items[i].Price + " мон.";
-            text += (i == selected ? "> " : "   ") + items[i].Name + " — " + price + "\n";
-        }
-        return text;
-    }
+    // Надпись на кнопке товара.
+    public static string Label(Item item) =>
+        item.Once && item.Bought ? item.Name + " — куплено" : $"{item.Name} — {item.Price} мон.";
 }
